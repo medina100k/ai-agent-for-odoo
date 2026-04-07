@@ -1,0 +1,15 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ai_agent_session_user,ai.agent.session.user,model_ai_agent_session,ai_agent_bridge.group_ai_user,1,1,1,0
+access_ai_agent_session_admin,ai.agent.session.admin,model_ai_agent_session,base.group_system,1,1,1,1
+access_ai_agent_log_user,ai.agent.log.user,model_ai_agent_log,ai_agent_bridge.group_ai_user,1,0,0,0
+access_ai_agent_log_admin,ai.agent.log.admin,model_ai_agent_log,base.group_system,1,0,1,1
+access_res_partner_ai_user,res.partner.ai_user,base.model_res_partner,ai_agent_bridge.group_ai_user,1,1,1,0
+access_crm_lead_ai_user,crm.lead.ai_user,crm.model_crm_lead,ai_agent_bridge.group_ai_user,1,1,1,0
+access_sale_order_ai_user,sale.order.ai_user,sale.model_sale_order,ai_agent_bridge.group_ai_user,1,1,1,0
+access_sale_order_line_ai_user,sale.order.line.ai_user,sale.model_sale_order_line,ai_agent_bridge.group_ai_user,1,1,1,0
+access_product_template_ai_user,product.template.ai_user,product.model_product_template,ai_agent_bridge.group_ai_user,1,1,1,0
+access_product_product_ai_user,product.product.ai_user,product.model_product_product,ai_agent_bridge.group_ai_user,1,1,1,0
+access_account_move_ai_user,account.move.ai_user,account.model_account_move,ai_agent_bridge.group_ai_user,1,1,1,0
+access_stock_quant_ai_user,stock.quant.ai_user,stock.model_stock_quant,ai_agent_bridge.group_ai_user,1,1,0,0
+access_ai_scheduled_task_user,ai.agent.scheduled_task.user,model_ai_agent_scheduled_task,ai_agent_bridge.group_ai_user,1,1,1,0
+access_ai_scheduled_task_admin,ai.agent.scheduled_task.admin,model_ai_agent_scheduled_task,base.group_system,1,1,1,1

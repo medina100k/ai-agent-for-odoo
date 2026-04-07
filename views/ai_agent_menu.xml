@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Menú raíz visible para todos los usuarios del agente IA -->
+    <menuitem
+        id="menu_ai_agent_root"
+        name="Agente IA"
+        sequence="99"
+        groups="ai_agent_bridge.group_ai_user"
+    />
+
+    <!-- Submenú de configuración — solo admins -->
+    <menuitem
+        id="menu_ai_agent_config"
+        name="Configuración"
+        parent="menu_ai_agent_root"
+        sequence="10"
+        action="base_setup.action_general_configuration"
+        groups="base.group_system"
+    />
+
+    <!-- Submenú de tareas programadas — todos los usuarios del agente -->
+    <menuitem
+        id="menu_ai_agent_scheduled_tasks"
+        name="Mis Tareas Programadas"
+        parent="menu_ai_agent_root"
+        sequence="15"
+        action="action_ai_agent_scheduled_task"
+        groups="ai_agent_bridge.group_ai_user"
+    />
+
+    <!-- Submenú uso de tokens — solo admins -->
+    <menuitem
+        id="menu_ai_agent_token_usage"
+        name="Uso de Tokens"
+        parent="menu_ai_agent_root"
+        sequence="20"
+        action="action_ai_agent_token_usage"
+        groups="base.group_system"
+    />
+
+    <!-- Submenú calificaciones de usuarios — solo admins -->
+    <menuitem
+        id="menu_ai_agent_feedback"
+        name="Calificaciones de Usuarios"
+        parent="menu_ai_agent_root"
+        sequence="22"
+        action="action_ai_agent_feedback"
+        groups="base.group_system"
+    />
+
+    <!-- Submenú de logs -->
+    <menuitem
+        id="menu_ai_agent_logs"
+        name="Logs de Auditoría"
+        parent="menu_ai_agent_root"
+        sequence="25"
+        action="action_ai_agent_log"
+        groups="base.group_system"
+    />
+
+</odoo>

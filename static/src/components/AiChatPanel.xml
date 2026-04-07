@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_agent_bridge.AiChatPanel">
+        <div class="ai-chat-panel" t-att-class="state.isOpen ? 'open' : ''">
+
+            <!-- Botón flotante para abrir/cerrar -->
+            <button class="ai-chat-toggle-btn" t-on-click="togglePanel" title="Albert — Asistente IA">
+                <img src="/ai_agent_bridge/static/src/img/albert_logo.svg" class="ai-chat-toggle-logo" alt="Albert"/>
+                <!-- Badge de notificación -->
+                <t t-if="state.notifCount > 0">
+                    <span class="ai-notif-badge" t-esc="state.notifCount > 9 ? '9+' : state.notifCount"/>
+                </t>
+            </button>
+
+            <!-- Panel del chat -->
+            <div class="ai-chat-window" t-if="state.isOpen">
+                <div class="ai-chat-header">
+                    <span class="ai-chat-title">
+                        <img src="/ai_agent_bridge/static/src/img/albert_logo.svg" class="ai-chat-header-logo" alt="Albert"/>
+                        Albert
+                    </span>
+                    <div class="ai-chat-header-actions">
+                        <button class="ai-chat-header-btn ai-chat-new-btn" t-on-click="clearHistory"
+                                title="Nueva conversación">
+                            <i class="fa fa-plus-circle me-1"/>
+                            Nueva
+                        </button>
+                        <button class="ai-chat-header-btn" t-on-click="togglePanel"
+                                title="Cerrar">
+                            <i class="fa fa-times"/>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mensajes -->
+                <div class="ai-chat-messages" t-ref="messagesContainer">
+                    <t t-if="state.messages.length === 0">
+                        <div class="ai-chat-welcome">
+                            <p>Hola <t t-esc="userName"/>, soy <strong>Albert</strong>, tu asistente de IA.</p>
+                            <p>Puedo ayudarte con oportunidades, cotizaciones, clientes,
+                               generar reportes en PDF/Excel y mucho más.</p>
+                            <!-- Acciones rápidas -->
+                            <div class="ai-quick-actions">
+                                <t t-foreach="quickActions" t-as="qa" t-key="qa_index">
+                                    <button class="ai-quick-action-btn"
+                                            t-on-click="() => this.sendQuickAction(qa.text)"
+                                            t-esc="qa.label"/>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-foreach="state.messages" t-as="msg" t-key="msg_index">
+                        <div t-attf-class="ai-chat-message #{msg.role === 'user' ? 'user' : 'assistant'} #{msg.isProactiveAlert ? 'proactive' : ''}">
+                            <div class="ai-chat-bubble">
+                                <!-- Mensajes del usuario: texto plano o nota de voz -->
+                                <t t-if="msg.role === 'user'">
+                                    <t t-if="msg.audioUrl or msg.isVoiceMessage">
+                                        <div class="ai-audio-message">
+                                            <i class="fa fa-microphone me-1"/>
+                                            <t t-if="msg.audioUrl">
+                                                <audio controls="controls" t-att-src="msg.audioUrl" class="ai-audio-player"/>
+                                            </t>
+                                            <t t-if="msg.transcription or msg.content">
+                                                <div class="ai-audio-transcription">
+                                                    <i class="fa fa-quote-left me-1"/>
+                                                    <t t-esc="msg.transcription or msg.content"/>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <t t-esc="msg.content"/>
+                                    </t>
+                                </t>
+                                <!-- Mensajes del asistente: renderizar Markdown -->
+                                <t t-else="">
+                                    <!-- Etiqueta de alerta proactiva -->
+                                    <t t-if="msg.isProactiveAlert">
+                                        <div class="ai-proactive-badge">
+                                            <i class="fa fa-bell me-1"/>Análisis automático
+                                        </div>
+                                    </t>
+                                    <div class="ai-markdown-content" t-out="renderMarkdown(msg.content)"/>
+                                    <!-- Botón copiar (solo en mensajes completados) -->
+                                    <t t-if="!msg.isProcessing">
+                                        <button t-attf-class="ai-copy-btn #{state.copiedIdx === msg_index ? 'copied' : ''}"
+                                                t-on-click="() => this.copyMessage(msg_index, msg.content)"
+                                                t-att-title="state.copiedIdx === msg_index ? 'Copiado' : 'Copiar'">
+                                            <i t-attf-class="fa #{state.copiedIdx === msg_index ? 'fa-check' : 'fa-copy'}"/>
+                                        </button>
+                                    </t>
+                                </t>
+                            </div>
+
+                            <!-- Timestamp -->
+                            <t t-if="msg.timestamp">
+                                <span class="ai-msg-timestamp" t-esc="msg.timestamp"/>
+                            </t>
+
+                            <!-- Archivo subido por el usuario -->
+                            <t t-if="msg.userAttachment">
+                                <div class="ai-chat-attachments">
+                                    <a class="ai-chat-attachment"
+                                       t-att-href="msg.userAttachment.url"
+                                       target="_blank"
+                                       download="">
+                                        <i t-attf-class="fa #{msg.userAttachment.name.endsWith('.pdf') ? 'fa-file-pdf-o' : (msg.userAttachment.name.endsWith('.jpg') or msg.userAttachment.name.endsWith('.jpeg') or msg.userAttachment.name.endsWith('.png')) ? 'fa-file-image-o' : 'fa-file-o'}"/>
+                                        <span t-esc="msg.userAttachment.name"/>
+                                    </a>
+                                </div>
+                            </t>
+
+                            <!-- Archivos adjuntos generados por el agente -->
+                            <t t-if="msg.attachments and msg.attachments.length > 0">
+                                <div class="ai-chat-attachments">
+                                    <t t-foreach="msg.attachments" t-as="att" t-key="att.id">
+                                        <a class="ai-chat-attachment"
+                                           t-att-href="att.url"
+                                           target="_blank"
+                                           download="">
+                                            <i t-attf-class="fa #{att.name.endsWith('.pdf') ? 'fa-file-pdf-o' : (att.name.endsWith('.xlsx') or att.name.endsWith('.xls')) ? 'fa-file-excel-o' : (att.name.endsWith('.jpg') or att.name.endsWith('.jpeg') or att.name.endsWith('.png')) ? 'fa-file-image-o' : 'fa-file-o'}"/>
+                                            <span t-esc="att.name"/>
+                                        </a>
+                                    </t>
+                                </div>
+                            </t>
+
+                            <!-- Feedback 👍 / 👎 (solo en respuestas del asistente completadas) -->
+                            <t t-if="msg.role === 'assistant' and !msg.isProcessing">
+                                <div class="ai-feedback-actions">
+                                    <button t-attf-class="ai-feedback-btn #{msg.feedback === 'up' ? 'active-up' : ''}"
+                                            t-on-click="() => this.setFeedback(msg_index, 'up')"
+                                            title="Útil">
+                                        <i class="fa fa-thumbs-up"/>
+                                    </button>
+                                    <button t-attf-class="ai-feedback-btn #{msg.feedback === 'down' ? 'active-down' : ''}"
+                                            t-on-click="() => this.setFeedback(msg_index, 'down')"
+                                            title="No útil">
+                                        <i class="fa fa-thumbs-down"/>
+                                    </button>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-if="state.isLoading">
+                        <div class="ai-chat-message assistant">
+                            <div class="ai-chat-bubble loading">
+                                <span class="dot"/><span class="dot"/><span class="dot"/>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+
+                <!-- Input -->
+                <div class="ai-chat-input-area">
+
+                    <!-- Preview del adjunto seleccionado -->
+                    <t t-if="state.attachedFile">
+                        <div class="ai-chat-attachment-preview">
+                            <i class="fa fa-paperclip me-1"/>
+                            <span class="ai-attachment-name" t-esc="state.attachedFile.name"/>
+                            <button class="ai-attachment-remove"
+                                    t-on-click="removeAttachment"
+                                    title="Quitar adjunto">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </div>
+                    </t>
+
+                    <!-- Input oculto para selección de archivos -->
+                    <input type="file"
+                           t-ref="fileInput"
+                           class="ai-file-input-hidden"
+                           accept=".pdf,.jpg,.jpeg,.png"
+                           t-on-change="handleFileSelect"/>
+
+                    <!-- Fila de botones e input de texto -->
+                    <div class="ai-chat-input-row">
+                        <!-- Botón adjuntar archivo -->
+                        <button class="ai-chat-attach-btn"
+                                t-on-click="triggerFileInput"
+                                t-att-disabled="state.isLoading or state.isRecording"
+                                title="Adjuntar imagen o PDF">
+                            <i class="fa fa-paperclip"/>
+                        </button>
+
+                        <!-- Botón de audio -->
+                        <button t-attf-class="ai-chat-audio-btn #{state.isRecording ? 'recording' : ''}"
+                                t-on-click="toggleRecording"
+                                t-att-disabled="state.isLoading"
+                                t-att-title="state.isRecording ? 'Enviar audio' : 'Enviar nota de voz'">
+                            <i t-attf-class="fa #{state.isRecording ? 'fa-paper-plane' : 'fa-microphone'}"/>
+                        </button>
+
+                        <!-- Botón cancelar grabación -->
+                        <t t-if="state.isRecording">
+                            <button class="ai-chat-cancel-audio-btn"
+                                    t-on-click="cancelRecording"
+                                    title="Cancelar grabación">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </t>
+
+                        <textarea
+                            class="ai-chat-input"
+                            t-ref="inputField"
+                            placeholder="Escribe tu pregunta o adjunta un archivo..."
+                            t-on-keydown="onKeyDown"
+                            t-on-input="onTextareaInput"
+                            t-att-disabled="state.isLoading or state.isRecording"
+                        />
+                        <button
+                            class="ai-chat-send-btn"
+                            t-on-click="() => this.sendMessage()"
+                            t-att-disabled="state.isLoading or state.isRecording"
+                            title="Enviar (Enter)"
+                        >
+                            <i class="fa fa-paper-plane"/>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>
